@@ -18,19 +18,11 @@ spec:
           fieldRef:
             fieldPath: status.hostIP
   - name: node
-    image: yaokun/node:20.20
+    image: node:26.13.0
     imagePullPolicy: IfNotPresent
     env:
       - name: NODE_OPTIONS
         value: '--max-old-space-size=3072'
-      - name: K8S_NODE_NAME
-        valueFrom:
-          fieldRef:
-            fieldPath: spec.nodeName
-      - name: K8S_NODE_IP
-        valueFrom:
-          fieldRef:
-            fieldPath: status.hostIP
     resources:
       limits:
         cpu: 3000m
