@@ -6,7 +6,7 @@ pipeline {
     agent any
     
     parameters {
-    choice choices: ['dev', 'prod'], description: '打包环境', name: 'BUILD_ENV'
+    choice choices: ['dev', 'prod'], description: '打包环境', name: 'NODE_ENV'
     }
     
     stages {
@@ -24,38 +24,48 @@ pipeline {
 package org.devops
 
 class Nodejs implements Serializable {
-    def script  // Pipeline 上下文
+    def script
+    String pkgManager = "npm"
 
     Nodejs(script) {
         this.script = script
     }
 
     def install(pkgManager = "npm", installCmd = "ci") {
+        this.pkgManager = pkgManager
+
         // 打印 Node.js 版本
         script.echo "Node.js version:"
         script.sh "node -v"
-    
+
+        script.echo "Package manager: ${pkgManager}"
+        script.sh "${pkgManager} --version"
+
         String installCommand = "${pkgManager} ${installCmd}"
         script.echo "Executing: ${installCommand}"
-    
+
         def exitCode = script.sh(script: installCommand, returnStatus: true)
         if (exitCode != 0) {
             script.error "${installCommand} failed with exit code: ${exitCode}"
         }
-    
-        return this  // 支持链式调用
+
+        return this
     }
 
     def build() {
-        def buildEnv = script.params?.BUILD_ENV
+        def buildEnv = script.params?.NODE_ENV
 
         if (buildEnv) {
-            script.echo "BUILD_ENV detected: ${buildEnv}"
+            script.echo "NODE_ENV detected: ${buildEnv}"
         } else {
-            script.echo "No BUILD_ENV provided, using default build"
+            script.echo "No NODE_ENV provided, using default build"
         }
 
-        String buildCommand = buildEnv ? "npm run build:${buildEnv}" : "npm run build"
+        String buildCommand = buildEnv
+            ? "${pkgManager} run build:${buildEnv}"
+            : "${pkgManager} run build"
+
+        script.echo "Executing: ${buildCommand}"
 
         def exitCode = script.sh(script: buildCommand, returnStatus: true)
         if (exitCode != 0) {
@@ -64,5 +74,4 @@ class Nodejs implements Serializable {
 
         return this
     }
-
 }

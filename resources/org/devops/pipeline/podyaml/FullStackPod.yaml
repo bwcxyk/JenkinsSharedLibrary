@@ -1,0 +1,76 @@
+kind: Pod
+apiVersion: v1
+metadata:
+  name: jnlp
+  namespace: jenkins
+spec:
+  containers:
+  - name: jnlp
+    image: jenkins/inbound-agent:jdk21
+    imagePullPolicy: IfNotPresent
+    env:
+      - name: K8S_NODE_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: spec.nodeName
+      - name: K8S_NODE_IP
+        valueFrom:
+          fieldRef:
+            fieldPath: status.hostIP
+  - name: maven
+    image: maven:3.9.9-eclipse-temurin-8
+    imagePullPolicy: IfNotPresent
+    command:
+      - cat
+    env:
+      - name: MAVEN_OPTS
+        value: '-Xmx2g'
+    resources:
+      limits:
+        cpu: 2500m
+        memory: 4000Mi
+      requests:
+        cpu: 1000m
+        memory: 2000Mi
+    volumeMounts:
+      - mountPath: /usr/local/maven/repository
+        name: jenkins-maven
+    tty: true
+  - name: node
+    image: 192.168.1.60/library/node:24
+    imagePullPolicy: IfNotPresent
+    env:
+      - name: NODE_OPTIONS
+        value: '--max-old-space-size=3072'
+    resources:
+      limits:
+        cpu: 3000m
+        memory: 5000Mi
+      requests:
+        cpu: 1000m
+        memory: 2000Mi
+    command:
+      - cat
+    tty: true
+  - name: buildah
+    image: quay.nju.edu.cn/buildah/stable:latest
+    imagePullPolicy: IfNotPresent
+    env:
+      - name: LANG
+        value: "C.UTF-8"
+    command:
+      - cat
+    tty: true
+    securityContext:
+      privileged: true
+    volumeMounts:
+      - name: registries-conf
+        mountPath: /etc/containers/registries.conf
+        subPath: registries.conf
+  volumes:
+    - name: jenkins-maven
+      persistentVolumeClaim:
+        claimName: jenkins-maven
+    - name: registries-conf
+      configMap:
+        name: buildah-registries-conf
