@@ -6,7 +6,7 @@ pipeline {
     agent any
     
     parameters {
-    choice choices: ['dev', 'prod'], description: '打包环境', name: 'NODE_ENV'
+    choice choices: ['dev', 'prod'], description: '打包环境', name: 'NPM_BUILD_ENV'
     }
     
     stages {
@@ -53,12 +53,12 @@ class Nodejs implements Serializable {
     }
 
     def build() {
-        def buildEnv = script.params?.NODE_ENV
+        def buildEnv = script.params?.NPM_BUILD_ENV
 
         if (buildEnv) {
-            script.echo "NODE_ENV detected: ${buildEnv}"
+            script.echo "NPM_BUILD_ENV detected: ${buildEnv}"
         } else {
-            script.echo "No NODE_ENV provided, using default build"
+            script.echo "No NPM_BUILD_ENV provided, using default build"
         }
 
         String buildCommand = buildEnv
